@@ -32,9 +32,9 @@ services:
       - key: N8N_ENCRYPTION_KEY
         generateValue: true
       - key: WEBHOOK_URL
-        value: https://vacaciones-n8n.onrender.com/
+        value: https://vacaciones-n8n-3krb.onrender.com/
       - key: N8N_HOST
-        value: vacaciones-n8n.onrender.com
+        value: vacaciones-n8n-3krb.onrender.com
       - key: DB_TYPE
         value: postgresdb
       - key: DB_POSTGRESDB_HOST
