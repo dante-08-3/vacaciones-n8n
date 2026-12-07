@@ -1,0 +1,567 @@
+{
+  "name": "Solicitud de vacaciones (API)",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Solicitud de vacaciones",
+        "formDescription": "Llena tus datos y las fechas que quieres tomar.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Nombre",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Correo",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Fecha de inicio",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Fecha de fin",
+              "fieldType": "date",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Tu solicitud fue enviada a Recursos Humanos."
+            }
+          }
+        }
+      },
+      "id": "ebc575f0-8488-4140-abab-806fafbb9497",
+      "name": "Formulario de solicitud",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "6a729f8c-8ce5-454d-b2ad-8e206e248258"
+    },
+    {
+      "parameters": {
+        "url": "=https://vacaciones-api.onrender.com/empleados/{{ encodeURIComponent($('Formulario de solicitud').item.json['Correo']) }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "9172249a-9047-4a3c-ba75-9e002e6445fb",
+      "name": "Obtener días libres",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const f = $('Formulario de solicitud').first().json;\nconst emp = $input.first().json;\nconst ini = new Date(f['Fecha de inicio']);\nconst fin = new Date(f['Fecha de fin']);\nconst dias = Math.round((fin - ini) / 86400000) + 1;\nconst finCal = new Date(fin.getTime() + 86400000).toISOString().slice(0, 10);\nreturn [{ json: {\n  existe: !emp.error,\n  nombre: f['Nombre'],\n  correo: f['Correo'],\n  fecha_inicio: f['Fecha de inicio'],\n  fecha_fin: f['Fecha de fin'],\n  fin_calendario: finCal,\n  dias_solicitados: dias,\n  dias_disponibles: emp.dias_vacaciones ?? 0,\n  fechas_validas: dias > 0\n} }];"
+      },
+      "id": "1b1d354d-27d3-4165-862c-a42c50218382",
+      "name": "Calcular días solicitados",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e49c4bfc-fbdc-4459-a01a-609627054bf1",
+              "leftValue": "={{ $json.existe }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "89eeddbe-49a4-46df-bfe7-97a1d90105a8",
+              "leftValue": "={{ $json.fechas_validas }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "a7e23aa9-7686-43b3-9bfc-be9f07ca5240",
+              "leftValue": "={{ $json.dias_disponibles }}",
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              },
+              "rightValue": "={{ $json.dias_solicitados }}"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d235fc69-dbc0-4405-820d-13d4214f7a44",
+      "name": "¿Tiene suficientes vacaciones?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f74132b0-7785-4a3b-bce3-ca8bae39820f",
+              "name": "asunto",
+              "value": "Solicitud de vacaciones no procesada",
+              "type": "string"
+            },
+            {
+              "id": "6a7406d2-025d-4bc0-af0d-f60556c04c03",
+              "name": "mensaje",
+              "value": "={{ !$json.existe ? 'Tu correo no está registrado como empleado.' : (!$json.fechas_validas ? 'La fecha de fin es anterior a la de inicio.' : 'Solicitaste ' + $json.dias_solicitados + ' días, pero solo tienes ' + $json.dias_disponibles + ' disponibles.') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b99b804f-64cb-4c36-89e5-3b7e73fc8120",
+      "name": "Añadir error - No tiene suficientes vacaciones",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Calcular días solicitados').item.json.correo }}",
+        "subject": "={{ $json.asunto }}",
+        "emailType": "text",
+        "message": "=Hola {{ $('Calcular días solicitados').item.json.nombre }},\n\n{{ $json.mensaje }}\n\nRecursos Humanos",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "49613e7a-8047-4c7e-be47-19e78a8e9d48",
+      "name": "Enviar correo - Error",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1100,
+        520
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=📅 **Nueva solicitud de vacaciones**\nEmpleado: {{ $json.nombre }} ({{ $json.correo }})\nDel {{ $json.fecha_inicio }} al {{ $json.fecha_fin }} — {{ $json.dias_solicitados }} días\nDías disponibles: {{ $json.dias_disponibles }}\n\nAprobar o rechazar (solo RH, pide usuario y contraseña):\n{{ $execution.resumeFormUrl }}",
+        "options": {}
+      },
+      "id": "a131e87c-9df5-4853-8fa1-377bb934b280",
+      "name": "Avisar a RH en Discord",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        880,
+        200
+      ],
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "",
+          "name": "Discord Webhook account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "incomingAuthentication": "basicAuth",
+        "formTitle": "Autorización de vacaciones",
+        "formDescription": "=Empleado: {{ $('Calcular días solicitados').item.json.nombre }} — del {{ $('Calcular días solicitados').item.json.fecha_inicio }} al {{ $('Calcular días solicitados').item.json.fecha_fin }} ({{ $('Calcular días solicitados').item.json.dias_solicitados }} días)",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Decisión",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Aprobar"
+                  },
+                  {
+                    "option": "Rechazar"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Motivo del rechazo",
+              "fieldType": "textarea",
+              "placeholder": "Solo si rechazas la solicitud"
+            }
+          ]
+        },
+        "limitWaitTime": true,
+        "limitType": "afterTimeInterval",
+        "resumeAmount": 48,
+        "resumeUnit": "hours",
+        "options": {}
+      },
+      "id": "cf11f0b1-3f3f-4658-8857-2994a35c4001",
+      "name": "Esperar a Recursos Humanos 48 horas",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        200
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "",
+          "name": "Acceso Recursos Humanos"
+        }
+      },
+      "webhookId": "ae4ad3e4-7c2b-4aa8-89f5-00ce7e96ee98"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "edfc0ca1-c956-4a20-ade4-e9d63caec690",
+              "leftValue": "={{ $json['Decisión'] }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "Aprobar"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "772f721b-51ba-406d-8d8f-f52d0b8b9e6e",
+      "name": "¿RH aprobó?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f9305b7e-4a53-4411-a357-b6a2d17ab573",
+              "name": "asunto",
+              "value": "Tu solicitud de vacaciones fue rechazada",
+              "type": "string"
+            },
+            {
+              "id": "22647842-1b6b-4c29-8187-13262af25246",
+              "name": "mensaje",
+              "value": "={{ $json['Decisión'] ? 'Recursos Humanos rechazó tu solicitud. Motivo: ' + ($json['Motivo del rechazo'] || 'No se indicó motivo.') : 'Recursos Humanos no respondió en 48 horas, por lo que la solicitud se canceló.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "563b0aca-822d-48ba-9701-4beaf3438970",
+      "name": "Añadir error - Rechazada por RH",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1540,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Calcular días solicitados').item.json.correo }}",
+        "subject": "={{ $json.asunto }}",
+        "emailType": "text",
+        "message": "=Hola {{ $('Calcular días solicitados').item.json.nombre }},\n\n{{ $json.mensaje }}\n\nRecursos Humanos",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "fcf8ee46-b4ad-44e6-ba1d-2e17eb9327cf",
+      "name": "Enviar correo - Rechazo",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1760,
+        380
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Tiempo libre de empleados"
+        },
+        "start": "={{ $('Calcular días solicitados').item.json.fecha_inicio }}",
+        "end": "={{ $('Calcular días solicitados').item.json.fin_calendario }}",
+        "additionalFields": {
+          "allday": "yes",
+          "summary": "=Vacaciones de {{ $('Calcular días solicitados').item.json.nombre }}",
+          "description": "={{ $('Calcular días solicitados').item.json.dias_solicitados }} días aprobados por Recursos Humanos"
+        }
+      },
+      "id": "7f3b6ac9-2a81-425f-88a8-5139ec07bdec",
+      "name": "Crear evento de vacaciones de empleado",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1540,
+        100
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://vacaciones-api.onrender.com/empleados/{{ encodeURIComponent($('Calcular días solicitados').item.json.correo) }}/descontar",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"dias\": {{ $('Calcular días solicitados').item.json.dias_solicitados }} }",
+        "options": {}
+      },
+      "id": "93fb71fb-34be-4215-93e6-51e367678a15",
+      "name": "Actualizar días libres",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Calcular días solicitados').item.json.correo }}",
+        "subject": "¡Tus vacaciones fueron aprobadas!",
+        "emailType": "text",
+        "message": "=Hola {{ $('Calcular días solicitados').item.json.nombre }},\n\nRecursos Humanos aprobó tus vacaciones del {{ $('Calcular días solicitados').item.json.fecha_inicio }} al {{ $('Calcular días solicitados').item.json.fecha_fin }} ({{ $('Calcular días solicitados').item.json.dias_solicitados }} días). Ya están en el calendario.\n\nTe quedan {{ $json.dias_vacaciones }} días de vacaciones.\n\nRecursos Humanos",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "afa24d22-e3ad-4063-b6b8-b832f8a72191",
+      "name": "Enviar correo - Aprobada",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1980,
+        100
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Formulario de solicitud": {
+      "main": [
+        [
+          {
+            "node": "Obtener días libres",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener días libres": {
+      "main": [
+        [
+          {
+            "node": "Calcular días solicitados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular días solicitados": {
+      "main": [
+        [
+          {
+            "node": "¿Tiene suficientes vacaciones?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Tiene suficientes vacaciones?": {
+      "main": [
+        [
+          {
+            "node": "Avisar a RH en Discord",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Añadir error - No tiene suficientes vacaciones",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Añadir error - No tiene suficientes vacaciones": {
+      "main": [
+        [
+          {
+            "node": "Enviar correo - Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar a RH en Discord": {
+      "main": [
+        [
+          {
+            "node": "Esperar a Recursos Humanos 48 horas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar a Recursos Humanos 48 horas": {
+      "main": [
+        [
+          {
+            "node": "¿RH aprobó?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿RH aprobó?": {
+      "main": [
+        [
+          {
+            "node": "Crear evento de vacaciones de empleado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Añadir error - Rechazada por RH",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Añadir error - Rechazada por RH": {
+      "main": [
+        [
+          {
+            "node": "Enviar correo - Rechazo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear evento de vacaciones de empleado": {
+      "main": [
+        [
+          {
+            "node": "Actualizar días libres",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Actualizar días libres": {
+      "main": [
+        [
+          {
+            "node": "Enviar correo - Aprobada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Mexico_City"
+  },
+  "pinData": {},
+  "meta": {},
+  "tags": []
+}

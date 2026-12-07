@@ -1,0 +1,49 @@
+# Blueprint de Render: crea la API, n8n y la base interna de n8n.
+# Render > New > Blueprint > elige este repositorio.
+databases:
+  - name: n8n-db
+    plan: free
+    region: oregon
+    databaseName: n8n
+    user: n8n
+
+services:
+  - type: web
+    name: vacaciones-api
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerContext: ./api
+    dockerfilePath: ./api/Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "3000"
+
+  - type: web
+    name: vacaciones-n8n
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerContext: ./n8n
+    dockerfilePath: ./n8n/Dockerfile
+    healthCheckPath: /healthz
+    envVars:
+      - key: N8N_ENCRYPTION_KEY
+        generateValue: true
+      - key: WEBHOOK_URL
+        value: https://vacaciones-n8n.onrender.com/
+      - key: N8N_HOST
+        value: vacaciones-n8n.onrender.com
+      - key: DB_TYPE
+        value: postgresdb
+      - key: DB_POSTGRESDB_HOST
+        fromDatabase: { name: n8n-db, property: host }
+      - key: DB_POSTGRESDB_PORT
+        fromDatabase: { name: n8n-db, property: port }
+      - key: DB_POSTGRESDB_DATABASE
+        fromDatabase: { name: n8n-db, property: database }
+      - key: DB_POSTGRESDB_USER
+        fromDatabase: { name: n8n-db, property: user }
+      - key: DB_POSTGRESDB_PASSWORD
+        fromDatabase: { name: n8n-db, property: password }
