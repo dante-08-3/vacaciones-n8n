@@ -48,7 +48,7 @@
     },
     {
       "parameters": {
-        "url": "=https://vacaciones-api.onrender.com/empleados/{{ encodeURIComponent($('Formulario de solicitud').item.json['Correo']) }}",
+        "url": "=https://vacaciones-api-3krb.onrender.com/empleados/{{ encodeURIComponent($('Formulario de solicitud').item.json['Correo']) }}",
         "options": {
           "response": {
             "response": {
@@ -378,7 +378,7 @@
     {
       "parameters": {
         "method": "PATCH",
-        "url": "=https://vacaciones-api.onrender.com/empleados/{{ encodeURIComponent($('Calcular días solicitados').item.json.correo) }}/descontar",
+        "url": "=https://vacaciones-api-3krb.onrender.com/empleados/{{ encodeURIComponent($('Calcular días solicitados').item.json.correo) }}/descontar",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={ \"dias\": {{ $('Calcular días solicitados').item.json.dias_solicitados }} }",
