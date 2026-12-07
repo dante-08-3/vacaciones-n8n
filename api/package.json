@@ -1,0 +1,8 @@
+{
+  "name": "vacaciones-api",
+  "version": "1.0.0",
+  "description": "API REST de empleados y días de vacaciones (sustituye a Postgres en el flujo de n8n)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
