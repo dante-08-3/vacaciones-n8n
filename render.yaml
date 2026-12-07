@@ -27,7 +27,6 @@ services:
     region: oregon
     dockerContext: ./n8n
     dockerfilePath: ./n8n/Dockerfile
-    healthCheckPath: /healthz
     envVars:
       - key: N8N_ENCRYPTION_KEY
         generateValue: true
@@ -35,6 +34,16 @@ services:
         value: https://vacaciones-n8n-3krb.onrender.com/
       - key: N8N_HOST
         value: vacaciones-n8n-3krb.onrender.com
+      - key: N8N_WEBHOOK_URL
+        value: https://vacaciones-n8n-3krb.onrender.com/
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=320
+      - key: N8N_RUNNERS_MAX_OLD_SPACE_SIZE
+        value: "96"
+      - key: N8N_RUNNERS_MAX_CONCURRENCY
+        value: "1"
+      - key: DB_POSTGRESDB_POOL_SIZE
+        value: "2"
       - key: DB_TYPE
         value: postgresdb
       - key: DB_POSTGRESDB_HOST
