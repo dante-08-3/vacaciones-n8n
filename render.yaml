@@ -37,11 +37,11 @@ services:
       - key: N8N_WEBHOOK_URL
         value: https://vacaciones-n8n-3krb.onrender.com/
       - key: NODE_OPTIONS
-        value: --max-old-space-size=320
-      - key: N8N_RUNNERS_MAX_OLD_SPACE_SIZE
-        value: "96"
-      - key: N8N_RUNNERS_MAX_CONCURRENCY
-        value: "1"
+        value: --max-old-space-size=400
+      - key: N8N_RUNNERS_ENABLED
+        value: "false"
+      - key: DB_POSTGRESDB_SCHEMA
+        value: n8n1
       - key: DB_POSTGRESDB_POOL_SIZE
         value: "2"
       - key: DB_TYPE
